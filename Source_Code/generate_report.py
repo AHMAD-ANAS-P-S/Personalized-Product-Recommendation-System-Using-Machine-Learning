@@ -1122,6 +1122,21 @@ def build_report(toc_pages: Optional[Dict[str, str]] = None) -> None:
         border_hex="DC2626",
         fill_hex="FEF2F2",
     )
+    callout(
+        doc,
+        "ADDITIONAL MODEL & SERVING LIMITATIONS:",
+        "(1) Review-Signal Dependence: The RandomForest rating component uses review text "
+        "(review_title, review_content, review_length) and rating_count (plus "
+        "log_rating_count), so products with no reviews or very few reviews lack these signals "
+        "and may score worse. "
+        "(2) Flask /user Page vs Benchmarked Hybrid: The live Flask /user page also blends "
+        "collaborative SVD(50)+NearestNeighbors(10) predictions when querying in-train catalog "
+        "products for returning train users, so it differs slightly from the benchmarked "
+        "train_suite.py Hybrid (0.6 RandomForest + 0.4 TF-IDF, evaluated on unseen products "
+        "without collaborative SVD lookup).",
+        border_hex="2563EB",
+        fill_hex="EFF6FF",
+    )
 
     h2(doc, "8.3 Cleaning, Imputation, Feature Engineering & User-Product Expansion")
     clean = pre["cleaning"]
@@ -1194,7 +1209,55 @@ def build_report(toc_pages: Optional[Dict[str, str]] = None) -> None:
     bullet(doc, "Fits TfidfVectorizer(stop_words='english', ngram_range=(1, 2), max_df=0.95, min_df=2, sublinear_tf=True) on train combined_text (vocabulary = 38,048). For each eval pair (u, p), predicts the cosine-similarity-weighted average of user u's top-10 positive-similarity train products. Fallback: train main_category mean, else global train mean.", bold_prefix="Model (1) TF-IDF + Cosine Similarity: ")
     bullet(doc, "Constructs the sparse train user-item matrix R of shape (6,569 × 945; 7,422 non-zeros; 99.8804% sparsity), factorizes via TruncatedSVD(n_components=50, random_state=42) (explained variance = 0.1498), and fits NearestNeighbors(metric='cosine', n_neighbors=10) on SVD user vectors. Fallback for unseen product_id or zero neighbor ratings: user train mean, else global train mean.", bold_prefix="Model (2) User-Item Matrix + SVD(50) + NearestNeighbors(cosine, 10): ")
     bullet(doc, "Computes the (945 × 945) item-item cosine similarity matrix across columns of R (zero diagonal) and aggregates user u's positively correlated rated train items. Fallback for unseen product_id or no co-rated items: user train mean, else global train mean.", bold_prefix="Model (3) Item-Based Cosine Similarity: ")
-    bullet(doc, "Combines two complementary signals with explicitly documented weights: r_hat = 0.6 × r_model + 0.4 × r_sim. Here r_model is a validation-tuned supervised regressor using train-scaled numeric features, one-hot main_category, and 40-component SVD of train TF-IDF (enabling direct prediction on unseen product_ids), while r_sim is Model (1)'s TF-IDF similarity-weighted rating with fallback.", bold_prefix="Model (4) Hybrid Recommender (0.6 Rating + 0.4 Similarity): ")
+    bullet(doc, "Combines two complementary signals with explicitly documented weights: r_hat = 0.6 × r_model + 0.4 × r_sim. Here r_model is a validation-tuned supervised regressor (RandomForest(max_depth=14, n_estimators=250)) trained on 57 non-target features (10 train-scaled numeric features, 7 one-hot main categories, and 40 TruncatedSVD components of the TF-IDF text matrix — NOT collaborative user-item SVD), enabling direct prediction on unseen product_ids; r_sim is Model (1)'s TF-IDF cosine similarity-weighted rating with fallback.", bold_prefix="Model (4) Hybrid Recommender (0.6 Rating + 0.4 Similarity): ")
+
+    h3(doc, "Exact RandomForest Feature Set (57 Features) & Target-Exclusion Audit")
+    body(
+        doc,
+        "Direct inspection of the saved artifact (Source_Code/models/suite_artifacts.joblib) "
+        "confirms rf.n_features_in_ = 57, strictly excluding the target column rating:"
+    )
+    add_table(
+        doc,
+        ["Feature Block", "Count", "Exact Features / Columns", "Target 'rating' Included?"],
+        [
+            ["Train-Scaled Numeric", "10", "discounted_price, actual_price, discount_percentage, rating_count, price_difference, discount_ratio, log_rating_count, name_length, about_length, review_length", "NO (rating_count is review volume only)"],
+            ["One-Hot main_category", "7", "Computers&Accessories, Electronics, Health&PersonalCare, Home&Kitchen, HomeImprovement, MusicalInstruments, OfficeProducts", "NO"],
+            ["TF-IDF Text SVD", "40", "tfidf_text_svd_0 … tfidf_text_svd_39 from TfidfVectorizer(vocab=38,048) on product_name + category + about_product + review_title + review_content", "NO (text only; no rating or bayesian_score)"],
+            ["Total Input Vector", "57", "10 + 7 + 40 = 57 (verified via rf.n_features_in_ == 57)", "VERIFIED LEAK-FREE"],
+        ],
+        caption="Exact Input Features of the Hybrid's Validation-Selected RandomForest(d=14, n=250).",
+        col_widths=[1.45, 0.55, 3.05, 1.35],
+        font_size=8.1,
+        highlight_row_idx=3,
+    )
+
+    h3(doc, "Why Collaborative SVD(50) & Item-Based Cosine Have 0% Test Coverage — And Why Hybrid Uses RandomForest + TF-IDF")
+    body(
+        doc,
+        "Both Model (2) SVD(50)+NearestNeighbors(10) and Model (3) Item-Based Cosine operate "
+        "strictly on the training user-item matrix R (6,569 × 945), indexing products through "
+        "the training product map p2i. Under the leak-free 70/15/15 split grouped by product_id, "
+        "0 of the 204 test products and 0 of the 202 validation products appear in p2i "
+        "(train ∩ test = 0, train ∩ val = 0). Even for the 333 test interactions belonging to "
+        "returning users (present in u2i), the target product column is absent from R, so "
+        "neither collaborative neighbor search nor latent item dot products can be computed — "
+        "producing 0.0% direct collaborative coverage and triggering the stated fallback "
+        "(user train mean for those 333 returning-user rows; global train mean 4.1013 for "
+        "the remaining 1,272 unseen-user rows)."
+    )
+    body(
+        doc,
+        "Consequently, the benchmarked Hybrid model (train_suite.py) intentionally uses "
+        "RandomForest + TF-IDF rather than collaborative SVD(50): RandomForest scores unseen "
+        "cold-start products directly from their 57 metadata/text features (0.6 weight), while "
+        "TF-IDF cosine similarity matches unseen product text against each returning user's "
+        "train-reviewed item text (0.4 weight, with category/global fallback). Note that the "
+        "40-component TruncatedSVD inside RandomForest compresses the TF-IDF text matrix "
+        "(945 × 38,048 → 945 × 40) rather than the collaborative user-item rating matrix. "
+        "(In the interactive Flask /user page, collaborative SVD(50)+NN(10) is additionally "
+        "blended when querying in-train catalog products for returning train users.)"
+    )
 
     tune_rows = [
         [
