@@ -1,0 +1,50 @@
+{
+  "products_count": 1351,
+  "interactions_count": 10604,
+  "unique_users": 9050,
+  "unique_main_categories": 9,
+  "unique_leaf_categories": 207,
+  "rating_stats": {
+    "mean": 4.092,
+    "median": 4.1,
+    "std": 0.297,
+    "min": 2.0,
+    "max": 5.0
+  },
+  "price_stats_inr": {
+    "discounted_median": 899.0,
+    "discounted_mean": 3304.65,
+    "actual_median": 1790.0,
+    "actual_mean": 5690.51,
+    "price_diff_median": 801.0,
+    "discount_pct_median": 49.0,
+    "discount_ratio_mean": 0.4667
+  },
+  "top_main_categories": {
+    "Electronics": 490,
+    "Home & Kitchen": 448,
+    "Computers & Accessories": 375,
+    "Office Products": 31,
+    "Musical Instruments": 2,
+    "Home Improvement": 2,
+    "Toys & Games": 1,
+    "Health & Personal Care": 1,
+    "Car & Motorbike": 1
+  },
+  "charts_generated": [
+    "01_data_audit_overview.png",
+    "02_rating_distribution.png",
+    "03_price_distributions.png",
+    "04_discount_analysis.png",
+    "05_main_category_analysis.png",
+    "06_top_leaf_categories.png",
+    "07_price_discount_vs_rating.png",
+    "08_popularity_analysis.png",
+    "09_user_interaction_distribution.png",
+    "10_correlation_heatmap.png",
+    "11_split_and_scaling_verification.png",
+    "12_rating_model_comparison.png",
+    "13_best_model_diagnostics.png",
+    "14_recommender_evaluation.png"
+  ]
+}

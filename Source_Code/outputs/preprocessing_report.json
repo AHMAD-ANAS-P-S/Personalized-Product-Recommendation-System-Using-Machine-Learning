@@ -1,0 +1,239 @@
+{
+  "project": "Personalized Product Recommendation System (AI-ML-081)",
+  "audit": {
+    "raw_shape": [
+      1465,
+      16
+    ],
+    "raw_columns": [
+      "product_id",
+      "product_name",
+      "category",
+      "discounted_price",
+      "actual_price",
+      "discount_percentage",
+      "rating",
+      "rating_count",
+      "about_product",
+      "user_id",
+      "user_name",
+      "review_id",
+      "review_title",
+      "review_content",
+      "img_link",
+      "product_link"
+    ],
+    "raw_null_counts": {
+      "product_id": 0,
+      "product_name": 0,
+      "category": 0,
+      "discounted_price": 0,
+      "actual_price": 0,
+      "discount_percentage": 0,
+      "rating": 0,
+      "rating_count": 2,
+      "about_product": 0,
+      "user_id": 0,
+      "user_name": 0,
+      "review_id": 0,
+      "review_title": 0,
+      "review_content": 0,
+      "img_link": 0,
+      "product_link": 0
+    },
+    "raw_exact_duplicates": 0,
+    "unique_product_id_raw": 1351,
+    "duplicated_product_id_rows": 206,
+    "duplicated_product_ids_count": 92,
+    "invalid_rating_values": {
+      "|": 1
+    },
+    "invalid_rating_rows": [
+      {
+        "product_id": "B08L12N5H1",
+        "product_name": "Eureka Forbes car Vac 100 Watts Powerful Suction Vacuum Cleaner with Washable HEPA Filter, 3 Accessories,Compact,Light Weight & Easy to use (Black and Red)",
+        "rating": "|",
+        "rating_count": "992"
+      }
+    ],
+    "missing_rating_count_after_parse": 2,
+    "missing_rating_count_rows": [
+      {
+        "product_id": "B0B94JPY2N",
+        "product_name": "Amazon Brand - Solimo 65W Fast Charging Braided Type C to C Data Cable | Suitable For All Supported Mobile Phones (1 Meter, Black)",
+        "rating": "3.0",
+        "rating_count": NaN
+      },
+      {
+        "product_id": "B0BQRJ3C47",
+        "product_name": "REDTECH USB-C to Lightning Cable 3.3FT, [Apple MFi Certified] Lightning to Type C Fast Charging Cord Compatible with iPhone 14/13/13 pro/Max/12/11/X/XS/XR/8, Supports Power Delivery - White",
+        "rating": "5.0",
+        "rating_count": NaN
+      }
+    ],
+    "multi_user_rows": 1461,
+    "total_comma_separated_user_tokens": 11503
+  },
+  "cleaning": {
+    "pre_impute_numeric_nulls": {
+      "discounted_price": 0,
+      "actual_price": 0,
+      "discount_percentage": 0,
+      "rating": 1,
+      "rating_count": 2
+    },
+    "train_only_medians_used": {
+      "discounted_price": 899.0,
+      "actual_price": 1795.0,
+      "discount_percentage": 50.0,
+      "rating": 4.1,
+      "rating_count": 5195.0
+    },
+    "inconsistent_price_rows_discounted_gt_actual": 0,
+    "post_clean_nulls": 0,
+    "cleaned_shape": [
+      1465,
+      28
+    ]
+  },
+  "user_product_expansion": {
+    "raw_exploded_user_product_rows": 11503,
+    "deduplicated_user_product_rows": 10604,
+    "duplicate_user_product_pairs_removed": 899,
+    "rows_with_user_name_comma_mismatch": 12,
+    "unique_users": 9050,
+    "unique_products": 1351,
+    "avg_users_per_product": 7.849,
+    "avg_products_per_user": 1.172,
+    "returning_users_gt1_product": 911
+  },
+  "splits": {
+    "strategy": "70/15/15 split by unique product_id (random_state=42)",
+    "products": {
+      "train": 945,
+      "val": 202,
+      "test": 204,
+      "train_pct": 69.95,
+      "val_pct": 14.95,
+      "test_pct": 15.1
+    },
+    "interactions": {
+      "train": 7422,
+      "val": 1577,
+      "test": 1605,
+      "train_pct": 69.99,
+      "val_pct": 14.87,
+      "test_pct": 15.14
+    },
+    "product_id_overlap": {
+      "train_val": 0,
+      "train_test": 0,
+      "val_test": 0
+    },
+    "user_overlap": {
+      "train_users": 6569,
+      "val_users": 1540,
+      "test_users": 1549,
+      "val_users_in_train": 286,
+      "test_users_in_train": 299
+    }
+  },
+  "engineered_features": [
+    "combined_text",
+    "price_difference",
+    "discount_ratio",
+    "main_category",
+    "sub_category",
+    "leaf_category",
+    "log_rating_count",
+    "name_length",
+    "about_length",
+    "review_length"
+  ],
+  "label_encoded_columns": [
+    "main_category",
+    "sub_category",
+    "leaf_category",
+    "category",
+    "user_id",
+    "product_id"
+  ],
+  "scaler_columns": [
+    "discounted_price",
+    "actual_price",
+    "discount_percentage",
+    "rating_count",
+    "price_difference",
+    "discount_ratio",
+    "log_rating_count",
+    "name_length",
+    "about_length",
+    "review_length"
+  ],
+  "train_only_medians": {
+    "discounted_price": 948.0,
+    "actual_price": 1850.0,
+    "discount_percentage": 48.0,
+    "rating": 4.1,
+    "rating_count": 4875.0
+  },
+  "scaler_verification": {
+    "fit_split": "train_products_only",
+    "train_scaled_means": {
+      "discounted_price": -0.0,
+      "actual_price": -0.0,
+      "discount_percentage": 0.0,
+      "rating_count": 0.0,
+      "price_difference": 0.0,
+      "discount_ratio": -0.0,
+      "log_rating_count": -0.0,
+      "name_length": -0.0,
+      "about_length": 0.0,
+      "review_length": -0.0
+    },
+    "train_scaled_stds": {
+      "discounted_price": 1.0,
+      "actual_price": 1.0,
+      "discount_percentage": 1.0,
+      "rating_count": 1.0,
+      "price_difference": 1.0,
+      "discount_ratio": 1.0,
+      "log_rating_count": 1.0,
+      "name_length": 1.0,
+      "about_length": 1.0,
+      "review_length": 1.0
+    },
+    "val_scaled_means": {
+      "discounted_price": -0.103493,
+      "actual_price": -0.104693,
+      "discount_percentage": 0.11271,
+      "rating_count": -0.127289,
+      "price_difference": -0.091993,
+      "discount_ratio": 0.111767,
+      "log_rating_count": -0.220572,
+      "name_length": 0.052035,
+      "about_length": 0.211588,
+      "review_length": -0.164853
+    },
+    "test_scaled_means": {
+      "discounted_price": -0.091689,
+      "actual_price": -0.103024,
+      "discount_percentage": 0.04162,
+      "rating_count": -0.027665,
+      "price_difference": -0.105771,
+      "discount_ratio": 0.041521,
+      "log_rating_count": 0.026274,
+      "name_length": 0.009609,
+      "about_length": -0.082245,
+      "review_length": 0.004745
+    }
+  },
+  "encoder_class_counts": {
+    "main_category": 7,
+    "sub_category": 26,
+    "leaf_category": 177,
+    "category": 179,
+    "user_id": 9050,
+    "product_id": 1351
+  }
+}

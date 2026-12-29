@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}Home • AI-ML-081 Product Recommendation System{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h2>Welcome to AI-ML-081 Recommendation Workbench</h2>
+    <p>Explore personalized Top-10 user picks, Top-10 similar products, the documented Hybrid recommender (<code>0.6 rating + 0.4 similarity</code>), and full model evaluation.</p>
+  </div>
+</div>
+
+<div class="kpi-grid">
+  <div class="kpi">
+    <div class="kpi-label">Raw Dataset</div>
+    <div class="kpi-value">{{ pre.audit.raw_shape[0] }} × {{ pre.audit.raw_shape[1] }}</div>
+    <div class="kpi-sub">Real amazon.csv rows × cols</div>
+  </div>
+  <div class="kpi green">
+    <div class="kpi-label">Unique Products</div>
+    <div class="kpi-value">{{ "{:,}".format(pre.audit.unique_product_id_raw) }}</div>
+    <div class="kpi-sub">0/0/0 split overlap</div>
+  </div>
+  <div class="kpi purple">
+    <div class="kpi-label">User-Product Rows</div>
+    <div class="kpi-value">{{ "{:,}".format(pre.user_product_expansion.deduplicated_user_product_rows) }}</div>
+    <div class="kpi-sub">{{ "{:,}".format(pre.user_product_expansion.unique_users) }} unique users</div>
+  </div>
+  <div class="kpi amber">
+    <div class="kpi-label">Hybrid Test RMSE</div>
+    <div class="kpi-value">{{ suite.models["Hybrid (0.6 Rating + 0.4 Sim)"].test_regression.rmse }}</div>
+    <div class="kpi-sub">ROC-AUC {{ suite.models["Hybrid (0.6 Rating + 0.4 Sim)"].test_classification.roc_auc }} • {{ charts_count }} charts</div>
+  </div>
+</div>
+
+<div class="three-col">
+  <div class="card">
+    <h3>1. Top 10 for a User</h3>
+    <p class="muted">Enter any real <code>user_id</code> to get personalized Top-10 products with predicted rating and similarity.</p>
+    <form action="/user" method="get" class="controls-row">
+      <div class="field grow">
+        <label for="h-user">user_id</label>
+        <input id="h-user" name="user_id" value="{{ sample_users[0].user_id }}" required />
+      </div>
+      <button type="submit" class="btn primary">Get Top 10</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h3>2. Top 10 Similar Products</h3>
+    <p class="muted">Enter any <code>product_id</code> to compare TF-IDF, Item-Cosine, SVD(50), or Hybrid similarity.</p>
+    <form action="/product" method="get" class="controls-row">
+      <div class="field grow">
+        <label for="h-prod">product_id</label>
+        <input id="h-prod" name="product_id" value="{{ sample_products[0].product_id }}" required />
+      </div>
+      <button type="submit" class="btn primary">Find Similar</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h3>3. Hybrid (0.6 / 0.4)</h3>
+    <p class="muted">Combine ML predicted rating (<code>0.6</code>) and TF-IDF cosine similarity (<code>0.4</code>), or inspect all model metrics.</p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;">
+      <a href="/hybrid" class="btn primary">Open Hybrid Page</a>
+      <a href="/analytics" class="btn ghost" style="padding:9px 14px;font-size:0.86rem;">Analytics Dashboard</a>
+    </div>
+  </div>
+</div>
+
+<div class="two-col">
+  <div class="card">
+    <h2>Sample Active <code>user_id</code>s</h2>
+    <p class="muted">Click any real user to jump straight to their Top-10 recommendations.</p>
+    <div class="chip-grid">
+      {% for u in sample_users %}
+      <a class="chip" href="/user?user_id={{ u.user_id }}">
+        {{ u.user_name }} <small>({{ u.review_count }} items • {{ u.user_id[:8] }}…)</small>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Sample <code>product_id</code>s (Includes Cold-Start Test Items)</h2>
+    <p class="muted">Click any real product to view its Top-10 similar matches.</p>
+    <div class="chip-grid">
+      {% for p in sample_products %}
+      <a class="chip" href="/product?product_id={{ p.product_id }}">
+        <code>{{ p.product_id }}</code> <small>{{ p.category }} • {{ p.split }}</small>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}Similar Products • Top 10 • AI-ML-081{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h2>Top 10 Similar Products for <code>product_id</code></h2>
+    <p>Compare TF-IDF cosine, Item-Based Collaborative cosine, SVD(50) latent cosine, and Hybrid (<code>0.6 rating + 0.4 similarity</code>).</p>
+  </div>
+  <span class="badge {{ 'green' if result.cache_hit else 'blue' }}">
+    Cache: {{ 'HIT' if result.cache_hit else 'MISS' }} ({{ cache_stats.hits }} hits / {{ cache_stats.misses }} misses)
+  </span>
+</div>
+
+<div class="card">
+  <form action="/product" method="get" class="controls-row">
+    <div class="field grow">
+      <label for="product_id">Product ID</label>
+      <input type="text" id="product_id" name="product_id" value="{{ product_id }}" placeholder="e.g. B07KSMBL2H" />
+    </div>
+    <div class="field">
+      <label for="mode">Similarity Engine</label>
+      <select id="mode" name="mode">
+        <option value="hybrid" {% if mode == 'hybrid' %}selected{% endif %}>Hybrid (0.6R + 0.4S)</option>
+        <option value="tfidf" {% if mode == 'tfidf' %}selected{% endif %}>TF-IDF + Cosine</option>
+        <option value="item_cosine" {% if mode == 'item_cosine' %}selected{% endif %}>Item-Based Cosine</option>
+        <option value="svd" {% if mode == 'svd' %}selected{% endif %}>SVD(50) Latent Cosine</option>
+      </select>
+    </div>
+    <input type="hidden" name="top_n" value="{{ top_n }}" />
+    <button type="submit" class="btn primary">Find Top {{ top_n }} Similar</button>
+  </form>
+
+  <p class="muted" style="margin:12px 0 4px;"><strong>Sample Product IDs:</strong></p>
+  <div class="chip-grid">
+    {% for p in sample_products %}
+    <a class="chip {% if p.product_id == product_id %}active{% endif %}" href="/product?product_id={{ p.product_id }}&mode={{ mode }}">
+      <code>{{ p.product_id }}</code> <small>{{ p.category }} • {{ p.split }}</small>
+    </a>
+    {% endfor %}
+  </div>
+</div>
+
+{% if result.error %}
+<div class="notice error">{{ result.error }}</div>
+{% else %}
+  {% if result.fallback_notice %}
+  <div class="notice">{{ result.fallback_notice }}</div>
+  {% endif %}
+
+  <div class="card">
+    <h2>Anchor Product</h2>
+    <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;">
+      {% if result.anchor.img_link %}
+      <img src="{{ result.anchor.img_link }}" alt="" onerror="this.style.display='none'" style="width:76px;height:76px;object-fit:contain;border:1px solid #e2e8f0;border-radius:10px;padding:4px;background:#fff;" />
+      {% endif %}
+      <div style="flex:1;min-width:240px;">
+        <div class="rec-cat">{{ result.anchor.category }} • {{ result.anchor.leaf_category }} • split: <code>{{ result.anchor.split }}</code></div>
+        <div style="font-weight:800;font-size:1.02rem;margin:2px 0;">{{ result.anchor.product_name }}</div>
+        <div class="muted" style="margin:0;">
+          Predicted ★ <strong>{{ "%.2f"|format(result.anchor.predicted_rating) }}</strong> •
+          Actual ★ <strong>{{ "%.1f"|format(result.anchor.actual_rating) }}</strong> ({{ "{:,}".format(result.anchor.rating_count) }} reviews) •
+          ₹{{ "{:,.0f}".format(result.anchor.discounted_price) }}
+        </div>
+      </div>
+      <a class="btn ghost" href="/hybrid?product_id={{ result.anchor.product_id }}">Use in Hybrid →</a>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="section-head">
+      <h2>Top {{ result.similar|length }} Similar Products ({{ mode|upper }})</h2>
+      <span class="badge {{ 'amber' if result.fallback_used else 'purple' }}">
+        {{ 'Fallback Used (TF-IDF)' if result.fallback_used else 'Direct Match' }}
+      </span>
+    </div>
+    {% set items = result.similar %}
+    {% set show_hybrid = (mode == 'hybrid') %}
+    {% include "_rec_results.html" %}
+  </div>
+{% endif %}
+{% endblock %}

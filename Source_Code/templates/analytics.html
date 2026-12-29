@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+{% block title %}Analytics & Model Comparison • AI-ML-081{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h2>Analytics Dashboard &amp; Model Comparison</h2>
+    <p>Real metrics from untouched 70/15/15 <code>product_id</code> splits, 5-fold GroupKFold CV, fallback disclosure, and all {{ charts|length }} generated charts.</p>
+  </div>
+  <span class="badge blue">Cache: {{ cache_stats.size }}/{{ cache_stats.maxsize }} • {{ cache_stats.hit_rate_pct }}% hit rate</span>
+</div>
+
+<div class="kpi-grid">
+  <div class="kpi">
+    <div class="kpi-label">Raw Shape</div>
+    <div class="kpi-value">{{ pre.audit.raw_shape[0] }} × {{ pre.audit.raw_shape[1] }}</div>
+    <div class="kpi-sub">{{ pre.audit.unique_product_id_raw }} unique products</div>
+  </div>
+  <div class="kpi green">
+    <div class="kpi-label">Split Overlap</div>
+    <div class="kpi-value">0 / 0 / 0</div>
+    <div class="kpi-sub">Train {{ pre.splits.products.train }} / Val {{ pre.splits.products.val }} / Test {{ pre.splits.products.test }}</div>
+  </div>
+  <div class="kpi purple">
+    <div class="kpi-label">Hybrid 5-Fold RMSE</div>
+    <div class="kpi-value">{{ suite.hybrid_5fold_group_cv.summary.rmse.mean }} ± {{ suite.hybrid_5fold_group_cv.summary.rmse.std }}</div>
+    <div class="kpi-sub">GroupKFold by product_id</div>
+  </div>
+  <div class="kpi amber">
+    <div class="kpi-label">Selected Regressor</div>
+    <div class="kpi-value" style="font-size:0.98rem;line-height:1.25;overflow-wrap:anywhere;">{{ suite.selected_rating_component_val_only }}</div>
+    <div class="kpi-sub">Tuned on validation only</div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Model Comparison on Untouched Test Split (<code>good = rating ≥ {{ suite.good_rating_threshold }}</code>)</h2>
+  <p class="muted">Formula: <code>{{ suite.hybrid_formula }}</code>. Never adjusted to meet targets.</p>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Model</th>
+          <th>MAE</th>
+          <th>RMSE</th>
+          <th>MSE</th>
+          <th>Acc ±0.5</th>
+          <th>Precision</th>
+          <th>Recall</th>
+          <th>F1</th>
+          <th>ROC-AUC</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for name, m in suite.models.items() %}
+        <tr class="{% if 'Hybrid' in name %}highlight-row{% endif %}">
+          <td>{{ name }}</td>
+          <td>{{ m.test_regression.mae }}</td>
+          <td>{{ m.test_regression.rmse }}</td>
+          <td>{{ m.test_regression.mse }}</td>
+          <td>{{ m.test_regression.accuracy_within_0_5 }}</td>
+          <td>{{ m.test_classification.precision }}</td>
+          <td>{{ m.test_classification.recall }}</td>
+          <td>{{ m.test_classification.f1 }}</td>
+          <td>{{ m.test_classification.roc_auc }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="two-col">
+  <div class="card">
+    <h2>Hybrid 5-Fold GroupKFold CV (Mean ± Std)</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Metric</th><th>Mean</th><th>Std</th></tr></thead>
+        <tbody>
+          {% for k, v in suite.hybrid_5fold_group_cv.summary.items() %}
+          <tr><td><code>{{ k }}</code></td><td>{{ v.mean }}</td><td>± {{ v.std }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Stated Fallback Policy &amp; Test Coverage</h2>
+    <ul style="margin:0 0 12px;padding-left:18px;font-size:0.87rem;color:#334155;">
+      {% for k, v in suite.fallback_policy.items() %}
+      <li style="margin-bottom:7px;"><strong>{{ k }}:</strong> {{ v }}</li>
+      {% endfor %}
+    </ul>
+    <div class="chip-grid">
+      <span class="badge blue">TF-IDF Test Cov: {{ suite.fallback_coverage.tfidf_test.coverage_pct }}%</span>
+      <span class="badge amber">SVD+NN Test Cov: {{ suite.fallback_coverage.svd50_nn10_test.coverage_pct }}%</span>
+      <span class="badge amber">Item-Cosine Test Cov: {{ suite.fallback_coverage.item_cosine_test.coverage_pct }}%</span>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="section-head">
+    <h2>EDA &amp; Model Evaluation Charts ({{ charts|length }})</h2>
+    <div class="pill-group">
+      <button class="filter-pill active" data-group="All">All</button>
+      <button class="filter-pill" data-group="EDA">EDA</button>
+      <button class="filter-pill" data-group="Evaluation">Evaluation</button>
+    </div>
+  </div>
+  <div class="chart-grid" id="chart-grid">
+    {% for c in charts %}
+    <div class="chart-card" data-group="{{ c.group }}" onclick="openLightbox('{{ c.url }}', '{{ c.title }}')">
+      <img src="{{ c.url }}" alt="{{ c.title }}" loading="lazy" />
+      <div class="chart-cap">
+        <span>{{ c.title }}</span>
+        <span class="badge {{ 'purple' if c.group == 'Evaluation' else 'blue' }}">{{ c.group }}</span>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  function openLightbox(url, caption) {
+    document.getElementById("lightbox-img").src = url;
+    document.getElementById("lightbox-caption").textContent = caption;
+    document.getElementById("lightbox").classList.remove("hidden");
+  }
+  document.getElementById("lightbox-close").addEventListener("click", () =>
+    document.getElementById("lightbox").classList.add("hidden")
+  );
+  document.getElementById("lightbox").addEventListener("click", (e) => {
+    if (e.target.id === "lightbox") document.getElementById("lightbox").classList.add("hidden");
+  });
+  document.querySelectorAll(".filter-pill").forEach((pill) =>
+    pill.addEventListener("click", () => {
+      document.querySelectorAll(".filter-pill").forEach((p) => p.classList.remove("active"));
+      pill.classList.add("active");
+      const g = pill.dataset.group;
+      document.querySelectorAll(".chart-card").forEach((c) => {
+        c.classList.toggle("hidden", g !== "All" && c.dataset.group !== g);
+      });
+    })
+  );
+</script>
+{% endblock %}

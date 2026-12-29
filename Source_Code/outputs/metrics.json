@@ -1,0 +1,146 @@
+{
+  "project": "Personalized Product Recommendation System (AI-ML-081)",
+  "best_rating_model": "Random Forest",
+  "rating_models": {
+    "Baseline (Train Mean)": {
+      "val": {
+        "rmse": 0.3519,
+        "mae": 0.2477,
+        "r2": -0.0205
+      },
+      "test": {
+        "rmse": 0.2756,
+        "mae": 0.2035,
+        "r2": -0.0025
+      }
+    },
+    "Ridge Regression": {
+      "val": {
+        "rmse": 0.308,
+        "mae": 0.2119,
+        "r2": 0.2179
+      },
+      "test": {
+        "rmse": 0.2442,
+        "mae": 0.1802,
+        "r2": 0.2133
+      }
+    },
+    "Random Forest": {
+      "val": {
+        "rmse": 0.305,
+        "mae": 0.1965,
+        "r2": 0.233
+      },
+      "test": {
+        "rmse": 0.2215,
+        "mae": 0.16,
+        "r2": 0.3524
+      }
+    },
+    "Gradient Boosting": {
+      "val": {
+        "rmse": 0.3079,
+        "mae": 0.1992,
+        "r2": 0.2184
+      },
+      "test": {
+        "rmse": 0.2169,
+        "mae": 0.1589,
+        "r2": 0.3793
+      }
+    }
+  },
+  "bayesian_popularity_params": {
+    "global_mean_train": 4.1014,
+    "prior_m_median_rating_count_train": 4875.0
+  },
+  "tfidf_config": {
+    "max_features": 5000,
+    "ngram_range": [
+      1,
+      2
+    ],
+    "vocab_size_fit_on_train": 5000
+  },
+  "collaborative_filtering": {
+    "matrix_shape": [
+      6569,
+      945
+    ],
+    "non_zero_interactions": 7422,
+    "sparsity_pct": 99.8804,
+    "svd_components": 30,
+    "cold_start_note": "Because the 70/15/15 split isolates product_id across splits, pure CF cannot directly score unseen val/test products; Hybrid combines Content-Based TF-IDF profiles, CF scores (for train-catalog items), ML predicted ratings, and Bayesian popularity."
+  },
+  "cold_start_ranking_val": {
+    "returning_users_evaluated": 286,
+    "candidate_unseen_products": 202,
+    "k": 10,
+    "strategies": {
+      "random": {
+        "hit_at_10": 0.028,
+        "precision_at_10": 0.0028,
+        "recall_at_10": 0.0262,
+        "ndcg_at_10": 0.0111,
+        "category_match_at_10": 0.3161
+      },
+      "popularity": {
+        "hit_at_10": 0.042,
+        "precision_at_10": 0.0042,
+        "recall_at_10": 0.042,
+        "ndcg_at_10": 0.0155,
+        "category_match_at_10": 0.3916
+      },
+      "content_based": {
+        "hit_at_10": 0.9196,
+        "precision_at_10": 0.1003,
+        "recall_at_10": 0.9143,
+        "ndcg_at_10": 0.9001,
+        "category_match_at_10": 0.9458
+      },
+      "hybrid": {
+        "hit_at_10": 0.9126,
+        "precision_at_10": 0.0997,
+        "recall_at_10": 0.9073,
+        "ndcg_at_10": 0.8981,
+        "category_match_at_10": 0.8766
+      }
+    }
+  },
+  "cold_start_ranking_test": {
+    "returning_users_evaluated": 299,
+    "candidate_unseen_products": 204,
+    "k": 10,
+    "strategies": {
+      "random": {
+        "hit_at_10": 0.0669,
+        "precision_at_10": 0.0067,
+        "recall_at_10": 0.0585,
+        "ndcg_at_10": 0.0267,
+        "category_match_at_10": 0.3401
+      },
+      "popularity": {
+        "hit_at_10": 0.0903,
+        "precision_at_10": 0.009,
+        "recall_at_10": 0.0886,
+        "ndcg_at_10": 0.042,
+        "category_match_at_10": 0.3873
+      },
+      "content_based": {
+        "hit_at_10": 0.8662,
+        "precision_at_10": 0.0977,
+        "recall_at_10": 0.8645,
+        "ndcg_at_10": 0.8496,
+        "category_match_at_10": 0.914
+      },
+      "hybrid": {
+        "hit_at_10": 0.8796,
+        "precision_at_10": 0.099,
+        "recall_at_10": 0.8779,
+        "ndcg_at_10": 0.8541,
+        "category_match_at_10": 0.8552
+      }
+    }
+  }
+}

@@ -1,0 +1,18 @@
+# Virtual environment (kept outside Source_Code/)
+venv/
+.venv/
+env/
+
+# Python bytecode & cache
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# OS & Word temp files
+.DS_Store
+Thumbs.db
+desktop.ini
+~$*.docx
+*.tmp
+*.log

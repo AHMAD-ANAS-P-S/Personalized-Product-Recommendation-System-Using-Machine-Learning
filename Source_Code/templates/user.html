@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}For User • Top 10 Recommendations • AI-ML-081{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h2>Top 10 Recommendations for <code>user_id</code></h2>
+    <p>Shows product name, category, predicted rating, and similarity score — cached with LRU hit tracking.</p>
+  </div>
+  <span class="badge {{ 'green' if result.cache_hit else 'blue' }}">
+    Cache: {{ 'HIT' if result.cache_hit else 'MISS' }} ({{ cache_stats.hits }} hits / {{ cache_stats.misses }} misses)
+  </span>
+</div>
+
+<div class="card">
+  <form action="/user" method="get" class="controls-row">
+    <div class="field grow">
+      <label for="user_id">User ID</label>
+      <input type="text" id="user_id" name="user_id" value="{{ user_id }}" placeholder="Paste any real user_id..." />
+    </div>
+    <div class="field">
+      <label for="method">Method</label>
+      <select id="method" name="method">
+        <option value="hybrid" {% if method == 'hybrid' %}selected{% endif %}>Hybrid (0.6R + 0.4S)</option>
+        <option value="tfidf" {% if method == 'tfidf' %}selected{% endif %}>TF-IDF + Cosine</option>
+        <option value="svd" {% if method == 'svd' %}selected{% endif %}>SVD(50) + NN(10)</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="category">Category</label>
+      <select id="category" name="category">
+        <option value="All">All Categories</option>
+        {% for c in categories %}
+        <option value="{{ c }}" {% if category == c %}selected{% endif %}>{{ c }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="field small">
+      <label for="max_price">Max ₹</label>
+      <input type="number" id="max_price" name="max_price" value="{{ max_price }}" min="0" placeholder="Any" />
+    </div>
+    <input type="hidden" name="top_n" value="{{ top_n }}" />
+    <button type="submit" class="btn primary">Recommend Top {{ top_n }}</button>
+  </form>
+
+  <p class="muted" style="margin:12px 0 4px;"><strong>Sample User IDs:</strong></p>
+  <div class="chip-grid">
+    {% for u in sample_users[:10] %}
+    <a class="chip {% if u.user_id == user_id %}active{% endif %}" href="/user?user_id={{ u.user_id }}&method={{ method }}&category={{ category }}">
+      {{ u.user_name }} <small>({{ u.review_count }} • {{ u.user_id[:8] }}…)</small>
+    </a>
+    {% endfor %}
+  </div>
+</div>
+
+{% if result.fallback_notice %}
+<div class="notice">{{ result.fallback_notice }}</div>
+{% endif %}
+
+<div class="card">
+  <div class="section-head">
+    <h2>Top {{ result.recommendations|length }} Products for {{ result.user_name }}</h2>
+    <span class="badge {{ 'green' if result.in_train_cf else 'amber' }}">
+      {{ 'In Train CF Matrix' if result.in_train_cf else 'Cold-Start Fallback Active' }}
+    </span>
+  </div>
+  {% set items = result.recommendations %}
+  {% set show_hybrid = (method == 'hybrid') %}
+  {% include "_rec_results.html" %}
+</div>
+
+{% if result.history %}
+<div class="card">
+  <h2>User's Reviewed History ({{ result.history|length }} items)</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Product ID</th><th>Name</th><th>Category</th><th>Rating</th><th>Price</th><th>Split</th></tr></thead>
+      <tbody>
+        {% for h in result.history %}
+        <tr>
+          <td><a href="/product?product_id={{ h.product_id }}"><code>{{ h.product_id }}</code></a></td>
+          <td>{{ h.product_name }}</td>
+          <td>{{ h.category }}</td>
+          <td>★ {{ "%.1f"|format(h.actual_rating) }}</td>
+          <td>₹{{ "{:,.0f}".format(h.discounted_price) }}</td>
+          <td><code>{{ h.split }}</code></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
